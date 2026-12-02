@@ -24,7 +24,8 @@ def misi(kapal):
     # Ctrl+C ditangani jalankan(): kapal di-HOLD lalu disarm.
     while True:
         for maju, belok, durasi in config.DAFTAR_GERAK:
-            kapal.gerak(maju, belok, durasi)
+            # kapal.gerak(maju, belok, durasi)
+            kapal.kirim_gerak_v2(1, 0)
 
 
 jalankan(misi, bergerak=True)

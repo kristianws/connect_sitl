@@ -310,6 +310,26 @@ class Kapal:
             0,  # yaw (diabaikan)
             math.radians(belok),
         )
+        
+    
+    def kirim_gerak_v2(self, vx, vy, belok=0.0):
+            """Kirim SATU perintah gerak.
+    
+            maju  : m/s, negatif berarti mundur
+            belok : derajat/detik, positif berarti ke kanan
+            """
+            self.mav.mav.set_position_target_local_ned_send(
+                0,
+                self.sysid,
+                self.compid,
+                mavlink.MAV_FRAME_BODY_NED,
+                MASK_KECEPATAN,
+                0, 0, 0,  # posisi (diabaikan)
+                vx, vy, 0,  # kecepatan
+                0, 0, 0,  # akselerasi (diabaikan)
+                0,  # yaw (diabaikan)
+                0,
+            )
 
     def gerak(self, maju, belok=0.0, durasi=5.0):
         """Bergerak selama `durasi` detik, perintah dikirim ulang 5x per detik."""
@@ -336,35 +356,6 @@ class Kapal:
                     print(f"  laju {hud.groundspeed:4.1f} m/s  arah {hud.heading:3d}")
                     cetak = time.monotonic() + 1
 
-    def ke_titik(self, lat, lon, laju, radius=3.0, timeout=120):
-        """Menuju koordinat GPS dan tunggu sampai masuk `radius` meter."""
-        cek_batas(laju)
-        self._pastikan_guided()
-        self.mav.mav.set_position_target_global_int_send(
-            0,
-            self.sysid,
-            self.compid,
-            mavlink.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
-            MASK_POSISI,
-            round(lat * 1e7), round(lon * 1e7), 0,
-            0, 0, 0,
-            0, 0, 0,
-            0, 0,
-        )
-        self.set_kecepatan(laju)  # harus setelah target dikirim
-        batas = time.monotonic() + timeout
-        cetak = 0.0
-        while time.monotonic() < batas:
-            self._pastikan_guided()
-            jarak = jarak_meter(*self.posisi(), lat, lon)
-            if jarak <= radius:
-                print(f"  sampai, sisa jarak {jarak:.1f} m")
-                return
-            if time.monotonic() >= cetak:
-                print(f"  sisa jarak {jarak:5.1f} m")
-                cetak = time.monotonic() + 2
-        raise KapalError("Waktu habis sebelum sampai di titik tujuan.")
-
     def amankan(self):
         """Hentikan dan disarm kapal, hanya jika program ini masih memegang kendali."""
         self._segarkan()  # status basi bisa membuat program melawan operator
@@ -380,9 +371,7 @@ class Kapal:
             print(f"HOLD gagal ({e}) Tetap mencoba disarm.")
         self.disarm()
 
-
 # -------------------------------------------------------------------- fungsi bantu
-
 
 def cek_batas(maju, belok=0.0):
     """Tolak nilai di luar batas aman. Panggil juga sebelum arm."""
@@ -391,21 +380,6 @@ def cek_batas(maju, belok=0.0):
         raise KapalError(f"Laju {maju} melewati batas {config.BATAS_KECEPATAN} m/s.")
     if not abs(belok) <= config.BATAS_BELOK:
         raise KapalError(f"Belok {belok} melewati batas {config.BATAS_BELOK} deg/s.")
-
-
-def jarak_meter(lat1, lon1, lat2, lon2):
-    """Jarak dua koordinat. Pendekatan bidang datar, cukup untuk jarak < 1 km."""
-    utara = (lat2 - lat1) * 111_320
-    timur = (lon2 - lon1) * 111_320 * math.cos(math.radians(lat1))
-    return math.hypot(utara, timur)
-
-
-def geser_koordinat(lat, lon, utara, timur):
-    """Koordinat baru yang berjarak sekian meter ke utara dan timur."""
-    return (
-        lat + utara / 111_320,
-        lon + timur / (111_320 * math.cos(math.radians(lat))),
-    )
 
 
 def konfirmasi_gerak(alamat):
