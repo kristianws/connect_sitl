@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+
+# SITL dan log ArduPilot
+/ardupilot/
+eeprom.bin
+logs/
+terrain/
+*.tlog
+*.tlog.raw
+*.rlog
+*.BIN
+*.bin
+
+# Rahasia dan konfigurasi lokal
+.env
+.opencode/
+
+ardupilot/
